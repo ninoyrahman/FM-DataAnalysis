@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 from tkinter import filedialog, simpledialog
 
-def convert_dat_to_cvs():
+def convert_dat_to_cvs(root=None):
     """
     Convert PPMS .dat measurement files into a combined CSV dataset.
 
@@ -14,7 +14,10 @@ def convert_dat_to_cvs():
     """
 
     # Select the expected column layout for the chosen PPMS device.
-    ppms_dev_num = simpledialog.askinteger('PPMS Device Number', 'Enter PPMS device number', initialvalue=1, minvalue=1, maxvalue=2)
+    ppms_dev_num = simpledialog.askinteger(
+        'PPMS Device Number', 'Enter PPMS device number',
+        initialvalue=1, minvalue=1, maxvalue=2, parent=root,
+    )
 
     # Select the expected column layout for the chosen PPMS device.
     if ppms_dev_num == 1:
@@ -43,12 +46,14 @@ def convert_dat_to_cvs():
     # Collect input/output filenames.
     filenames = filedialog.askopenfilenames(initialdir="/",
                                                     title="File Names",
-                                                    filetype=(("dat files", "*.dat"),("All Files", "*.*")))
+                                                    filetype=(("dat files", "*.dat"),("All Files", "*.*")),
+                                                    parent=root)
 
     filename_output = filenames[0].replace('.dat', '.csv')
     filename_output = simpledialog.askstring("Enter Output File", 
                                                 "Enter output path/file name (and .ext):", 
-                                                initialvalue=filename_output)
+                                                initialvalue=filename_output,
+                                                parent=root)
 
     filenumber = len(filenames)
     masses = np.zeros(filenumber, dtype=np.float64)
@@ -98,7 +103,7 @@ def convert_dat_to_cvs():
     print(dfall)
 
 
-def ppms_data_formatting():
+def ppms_data_formatting(root=None):
     """
     PPMS Magnetic Data Formatting
     =============================
@@ -144,12 +149,14 @@ def ppms_data_formatting():
     #     output -> raw_data/combined_raw_data_sorted.csv
     filename = filedialog.askopenfilename(initialdir="/",
                                                 title="Select Input File",
-                                                filetype=(("csv files", "*.csv"),("All Files", "*.*")))
+                                                filetype=(("csv files", "*.csv"),("All Files", "*.*")),
+                                                parent=root)
 
     filename_output = filename.replace('.csv', '_sorted.csv')
     filename_output = simpledialog.askstring("Enter Output File", 
                                             "Enter output path/file name (and .ext):", 
-                                            initialvalue=filename_output)
+                                            initialvalue=filename_output,
+                                            parent=root)
     # Read the PPMS data into a pandas DataFrame.
     df = pd.read_csv(filename)
 
@@ -262,7 +269,7 @@ def ppms_data_formatting():
     # pandas from adding the DataFrame index as an extra column in the CSV.
     dfall_new.to_csv(filename_output, index=False)
 
-def cooling_heating_seperation():
+def cooling_heating_seperation(root=None):
     """
     Separate PPMS temperature-dependent measurements into cooling and heating datasets.
 
@@ -278,18 +285,21 @@ def cooling_heating_seperation():
     # Select the input CSV file.
     filename = filedialog.askopenfilename(initialdir="/",
                                                 title="Select Input File",
-                                                filetype=(("csv files", "*.csv"),("All Files", "*.*")))
+                                                filetype=(("csv files", "*.csv"),("All Files", "*.*")),
+                                                parent=root)
     filename_fields = filename.replace('_sorted.csv', '_fields.csv')
     filename_fields = simpledialog.askstring("Enter Field File", 
                                             "Enter field path/file name (and .ext):", 
-                                            initialvalue=filename_fields) 
+                                            initialvalue=filename_fields,
+                                            parent=root)
     # Construct output filenames for the cooling and heating datasets.
     filename_cooling = filename.replace('.csv', '_cooling.csv')
     filename_heating = filename.replace('.csv', '_heating.csv')
     # Ask whether each dataset should be sorted by temperature.
     sort = simpledialog.askstring("Sort Data", 
                                 "Sort according to temperature(yes/no):", 
-                                initialvalue='no')
+                                initialvalue='no',
+                                parent=root)
 
     print('input file name:  ', filename)
     print('field file name:  ', filename_fields)

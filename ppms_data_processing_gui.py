@@ -19,8 +19,11 @@ data_processing_class.py, data_processing_class_MH.py, data_processing_class_Cp.
 """
 
 import io
+import inspect
 import tkinter as tk
+import matplotlib.pyplot as plt
 from contextlib import redirect_stdout, redirect_stderr
+from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from tkinter import messagebox, ttk
 
 try:
@@ -58,6 +61,7 @@ class PPMSDataProcessingGUI(tk.Tk):
         self.minsize(920, 540)
 
         self._configure_style()
+        self._build_menu()
         self._build_gui()
 
         if IMPORT_ERROR is not None:
@@ -80,30 +84,35 @@ class PPMSDataProcessingGUI(tk.Tk):
             font=("TkDefaultFont", 11, "bold"),
         )
 
+    def _build_menu(self):
+        """Create the Analysis menu and its processing submenus."""
+        menu_bar = tk.Menu(self)
+        analysis_menu = tk.Menu(menu_bar, tearoff=False)
+
+        mt_menu = tk.Menu(analysis_menu, tearoff=False)
+        mt_menu.add_command(label="Convert .dat to CSV", command=self.run_convert)
+        mt_menu.add_command(label="Format CSV", command=self.run_format)
+        mt_menu.add_command(label="Separate Cooling/Heating", command=self.run_cooling_heating)
+        analysis_menu.add_cascade(label="MT Analysis", menu=mt_menu)
+
+        mh_menu = tk.Menu(analysis_menu, tearoff=False)
+        mh_menu.add_command(label="Convert .dat to CSV", command=self.run_convert_MH)
+        mh_menu.add_command(label="Format CSV", command=self.run_format_MH)
+        mh_menu.add_command(label="Separate Magnetization/Demagnetization", command=self.run_mag_dem)
+        analysis_menu.add_cascade(label="MH Analysis", menu=mh_menu)
+
+        cp_menu = tk.Menu(analysis_menu, tearoff=False)
+        cp_menu.add_command(label="Convert .dat to CSV", command=self.run_convert_Cp)
+        cp_menu.add_command(label="Format CSV", command=self.run_format_Cp)
+        cp_menu.add_command(label="Calculate entropy", command=self.run_calculate_entropy)
+        analysis_menu.add_cascade(label="Cp Analysis", menu=cp_menu)
+
+        analysis_menu.add_command(label="Area Calculation", command=self.run_calculate_areas)
+        menu_bar.add_cascade(label="Analysis", menu=analysis_menu)
+        self.config(menu=menu_bar)
+
     def _build_gui(self):
         """Create all widgets in the main window."""
-
-        # Processing buttons ------------------------------------------------
-        tools = ttk.LabelFrame(
-            self,
-            text="PPMS & SEM Data Processing Tools",
-            padding=18
-        )
-        tools.pack(fill="x", padx=24, pady=12)
-
-        self.func_names = ['Convert .dat to CSV (M-T)', 'Format CSV (M-T)', 'Separate Cooling/Heating',
-                      'Convert .dat to CSV (M-H)', 'Format CSV (M-H)', 'Separate Magnetization/Demagnetization',
-                      'Convert .dat to CSV (Cp-s)', 'Format CSV (Cp-s)', 'Calculate Entropy',
-                      'Calculate Areas']
-
-        self.current_var = tk.StringVar()
-        combobox = ttk.Combobox(tools, values=self.func_names, textvariable=self.current_var, width=40)
-        combobox.set('Convert .dat to CSV (M-T)')
-        combobox.grid(row=0, column=1, padx=(5, 5), pady=(5, 5))
-
-        button = ttk.Button(tools, text="Run", command=lambda: self._run(), width=20)
-        button.grid(row=0, column=3, padx=(5, 5), pady=(5, 5))
-
         # Status ------------------------------------------------------------
         status = ttk.Frame(self, padding=(24, 2))
         status.pack(fill="x")
@@ -115,12 +124,8 @@ class PPMSDataProcessingGUI(tk.Tk):
             side="left", padx=6
         )
 
-        # Output console ----------------------------------------------------
-        output_frame = ttk.LabelFrame(
-            self,
-            text="Processing Output",
-            padding=10,
-        )
+        # Output and preview tabs ------------------------------------------
+        output_frame = ttk.Frame(self, padding=10)
         output_frame.pack(
             fill="both",
             expand=True,
@@ -128,7 +133,17 @@ class PPMSDataProcessingGUI(tk.Tk):
             pady=(8, 20),
         )
 
-        console = ttk.Frame(output_frame)
+        self.output_tabs = ttk.Notebook(output_frame)
+        self.output_tabs.pack(fill="both", expand=True)
+
+        output_tab = ttk.Frame(self.output_tabs, padding=10)
+        preview_tab = ttk.Frame(self.output_tabs, padding=10)
+        self.output_tabs.add(output_tab, text="Output")
+        self.output_tabs.add(preview_tab, text="Preview")
+        self.preview_frame = ttk.Frame(preview_tab)
+        self.preview_frame.pack(fill="both", expand=True)
+
+        console = ttk.Frame(output_tab)
         console.pack(fill="both", expand=True)
 
         self.output = tk.Text(
@@ -148,7 +163,7 @@ class PPMSDataProcessingGUI(tk.Tk):
         self.output.configure(yscrollcommand=scrollbar.set)
 
         ttk.Button(
-            output_frame,
+            output_tab,
             text="Clear Output",
             command=self.clear_output,
         ).pack(anchor="e", pady=(8, 0))
@@ -197,10 +212,19 @@ class PPMSDataProcessingGUI(tk.Tk):
         self.update_idletasks()
 
         captured = io.StringIO()
+        original_show = plt.show
+
+        def show_in_preview(*args, **kwargs):
+            return self._show_plots_in_preview(*args, **kwargs)
+
+        # Keep pyplot.show introspection compatible with Matplotlib callers.
+        show_in_preview.__signature__ = inspect.signature(original_show)
 
         try:
             # The supplied functions already provide their own Tkinter
-            # dialogs for file selection and user input.
+            # dialogs for file selection and user input. Redirect their
+            # pyplot.show() calls into the Preview tab.
+            plt.show = show_in_preview
             with redirect_stdout(captured), redirect_stderr(captured):
                 function()
 
@@ -227,6 +251,27 @@ class PPMSDataProcessingGUI(tk.Tk):
                 "Processing Error",
                 f"{function_name} failed.\n\n{exc}",
             )
+        finally:
+            plt.show = original_show
+
+    def _show_plots_in_preview(self, *args, **kwargs):
+        """Render open Matplotlib figures in the Preview tab."""
+        figures = [plt.figure(number) for number in plt.get_fignums()]
+        if not figures:
+            return
+
+        for child in self.preview_frame.winfo_children():
+            child.destroy()
+
+        for figure in figures:
+            canvas = FigureCanvasTkAgg(figure, master=self.preview_frame)
+            canvas.draw()
+            canvas_widget = canvas.get_tk_widget()
+            canvas_widget.pack(fill="both", expand=True)
+            plt.close(figure)
+
+        self.output_tabs.select(1)
+        self.update_idletasks()
 
     def _run(self):
         """Run function based on selection from dropdown menu."""
@@ -261,70 +306,70 @@ class PPMSDataProcessingGUI(tk.Tk):
     def run_convert(self):
         """Run the raw .dat to CSV conversion function."""
         self._run_function(
-            convert_dat_to_cvs,
+            lambda: convert_dat_to_cvs(root=self),
             "convert_dat_to_cvs()",
         )
 
     def run_format(self):
         """Run the PPMS CSV formatting function."""
         self._run_function(
-            ppms_data_formatting,
+            lambda: ppms_data_formatting(root=self),
             "ppms_data_formatting()",
         )
 
     def run_cooling_heating(self):
         """Run the cooling/heating separation function."""
         self._run_function(
-            cooling_heating_seperation,
+            lambda: cooling_heating_seperation(root=self),
             "cooling_heating_seperation()",
         )
 
     def run_convert_MH(self):
         """Run the raw .dat to CSV conversion function (M-H)."""
         self._run_function(
-            convert_dat_to_cvs_MH,
+            lambda: convert_dat_to_cvs_MH(root=self),
             "convert_dat_to_cvs_MH()",
         )
 
     def run_format_MH(self):
         """Run the PPMS CSV formatting function (M-H)."""
         self._run_function(
-            ppms_data_formatting_MH,
+            lambda: ppms_data_formatting_MH(root=self),
             "ppms_data_formatting_MH()",
         )
 
     def run_mag_dem(self):
         """Run the magnetization/demagnetization separation function."""
         self._run_function(
-            magnetization_demagnetization_seperation,
+            lambda: magnetization_demagnetization_seperation(root=self),
             "magnetization_demagnetization_seperation()",
         )
 
     def run_convert_Cp(self):
         """Run the raw .dat to CSV conversion function (Cp-s)."""
         self._run_function(
-            convert_dat_to_cvs_Cp,
+            lambda: convert_dat_to_cvs_Cp(root=self),
             "convert_dat_to_cvs_Cp()",
         )
 
     def run_format_Cp(self):
         """Run the PPMS CSV formatting function (Cp-s)."""
         self._run_function(
-            ppms_data_formatting_Cp,
+            lambda: ppms_data_formatting_Cp(root=self),
             "ppms_data_formatting_Cp()",
         )
 
     def run_calculate_entropy(self):
         """Run the calculate areas function."""
         self._run_function(
-            calculate_entropy_Cp,
+            lambda: calculate_entropy_Cp(root=self),
             "calculate_entropy_Cp()",
         )
 
     def run_calculate_areas(self):
             """Run the calculate areas function."""
             self._run_function(
-                calculate_areas,
+                lambda: calculate_areas(root=self),
                 "calculate_areas()",
             )
 

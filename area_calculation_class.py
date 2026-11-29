@@ -98,7 +98,7 @@ def find_overlap_boundaries(model, params, x_mins, x_maxs, x, centers, sigmas, A
     inverse = np.argsort(order)
     return x_mins[inverse], x_maxs[inverse]
 
-def calculate_area(filename, use_gamma='no', input_limit='no', plot='no'):
+def calculate_area(filename, use_gamma='no', input_limit='no', plot='no', root=None):
     """
     Calculate intensity-distribution areas for one TIFF image.
 
@@ -127,8 +127,8 @@ def calculate_area(filename, use_gamma='no', input_limit='no', plot='no'):
     peaks = find_peaks_cwt(counts, widths=50)
     x_peaks = x[peaks]
     if input_limit == 'yes':
-        x_peaks_low  = simpledialog.askfloat('Lower Cut-Off', 'Enter lower cut-off', initialvalue=50)
-        x_peaks_high = simpledialog.askfloat('Upper Cut-Off', 'Enter upper cut-off', initialvalue=235)
+        x_peaks_low  = simpledialog.askfloat('Lower Cut-Off', 'Enter lower cut-off', initialvalue=50, parent=root)
+        x_peaks_high = simpledialog.askfloat('Upper Cut-Off', 'Enter upper cut-off', initialvalue=235, parent=root)
     else:
         x_peaks_low  = 50
         x_peaks_high = 235
@@ -253,18 +253,19 @@ def get_options(parent=None):
 
     return result[0], result[1], result[2]
 
-def calculate_areas():
+def calculate_areas(root=None):
     """Select multiple TIFF files and calculate their areas."""
     filenames = filedialog.askopenfilenames(initialdir="/",
                                             title="File Names",
-                                            filetype=(("tif files", "*.tif"),("All Files", "*.*")))
+                                            filetype=(("tif files", "*.tif"),("All Files", "*.*")),
+                                            parent=root)
 
-    use_gamma, plot, input_limit = get_options()
+    use_gamma, plot, input_limit = get_options(parent=root)
 
     areas = []
     num_peaks = []
     for filename in filenames:
-        areas_tmp, num_peaks_tmp = calculate_area(filename, use_gamma=use_gamma, input_limit=input_limit, plot=plot)
+        areas_tmp, num_peaks_tmp = calculate_area(filename, use_gamma=use_gamma, input_limit=input_limit, plot=plot, root=root)
         areas.append(areas_tmp)
         num_peaks.append(num_peaks_tmp)
 
@@ -291,5 +292,6 @@ def calculate_areas():
     filename_output = filenames[0].replace('.tif', '.csv')
     filename_output = simpledialog.askstring("Enter Output File", 
                                             "Enter output path/file name (and .ext):", 
-                                            initialvalue=filename_output)
+                                            initialvalue=filename_output,
+                                            parent=root)
     df.to_csv(filename_output, index=False)
