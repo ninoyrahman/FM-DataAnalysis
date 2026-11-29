@@ -6,7 +6,7 @@ from matplotlib import rcParams
 from scipy.interpolate import interp1d
 from scipy.integrate import cumulative_trapezoid
 
-def convert_dat_to_cvs_Cp():
+def convert_dat_to_cvs_Cp(root=None):
     """
     Convert PPMS .dat measurement files into a combined CSV dataset.
 
@@ -18,7 +18,7 @@ def convert_dat_to_cvs_Cp():
     """
     is_pulse = simpledialog.askstring("Pulse Data", 
                                 "Is it pulse data(yes/no):", 
-                                initialvalue='no')
+                                initialvalue='no', parent=root)
     
     # Select the expected column layout for the chosen continuous or pulse data.
     if is_pulse == 'yes':
@@ -33,12 +33,14 @@ def convert_dat_to_cvs_Cp():
     # Collect input/output filenames.
     filenames = filedialog.askopenfilenames(initialdir="/",
                                             title="File Names",
-                                            filetype=(("dat files", "*.dat"),("All Files", "*.*")))
+                                            filetype=(("dat files", "*.dat"),("All Files", "*.*")),
+                                            parent=root)
 
     filename_output = filenames[0].replace('.dat', '.csv').replace('.DAT', '.csv')
     filename_output = simpledialog.askstring("Enter Output File", 
                                             "Enter output path/file name (and .ext):", 
-                                            initialvalue=filename_output)
+                                            initialvalue=filename_output,
+                                            parent=root)
 
     filenumber = len(filenames)
     masses = np.zeros(filenumber, dtype=np.float64)
@@ -97,7 +99,7 @@ def convert_dat_to_cvs_Cp():
     print('filename_output = ', filename_output)
     print(dfall)
 
-def ppms_data_formatting_Cp():
+def ppms_data_formatting_Cp(root=None):
     """
     PPMS Magnetic Data Formatting
     =============================
@@ -141,18 +143,20 @@ def ppms_data_formatting_Cp():
     #     output -> raw_data/combined_raw_data_sorted.csv
     is_pulse = simpledialog.askstring("Pulse Data", 
                                 "Is it pulse data(yes/no):", 
-                                initialvalue='no')
+                                initialvalue='no', parent=root)
     
     # Select the expected column layout for the chosen continuous or pulse data.
     if is_pulse == 'yes':
         filename = filedialog.askopenfilename(initialdir="/",
                                             title="Select Input File",
-                                            filetype=(("csv files", "*.csv"),("All Files", "*.*")))
+                                            filetype=(("csv files", "*.csv"),("All Files", "*.*")),
+                                            parent=root)
 
         filename_output = filename.replace('.csv', '_sorted.csv')
         filename_output = simpledialog.askstring("Enter Output File", 
                                                 "Enter output path/file name (and .ext):", 
-                                                initialvalue=filename_output)
+                                                initialvalue=filename_output,
+                                                parent=root)
         
         # Read the PPMS data into a pandas DataFrame.
         df = pd.read_csv(filename)
@@ -168,12 +172,14 @@ def ppms_data_formatting_Cp():
 
     filename = filedialog.askopenfilename(initialdir="/",
                                         title="Select Input File",
-                                        filetype=(("csv files", "*.csv"),("All Files", "*.*")))
+                                        filetype=(("csv files", "*.csv"),("All Files", "*.*")),
+                                        parent=root)
 
     filename_output = filename.replace('.csv', '_sorted.csv')
     filename_output = simpledialog.askstring("Enter Output File", 
                                             "Enter output path/file name (and .ext):", 
-                                            initialvalue=filename_output)
+                                            initialvalue=filename_output,
+                                            parent=root)
     
     # Read the PPMS data into a pandas DataFrame.
     df = pd.read_csv(filename)
@@ -283,7 +289,7 @@ def ppms_data_formatting_Cp():
     # pandas from adding the DataFrame index as an extra column in the CSV.
     dfall_new.to_csv(filename_output, index=False) 
 
-def func(temp_base, Cp_base, temp_pulse, Cp_pulse, s_base, temp_min, temp_max, shift):
+def func(temp_base, Cp_base, temp_pulse, Cp_pulse, s_base, temp_min, temp_max, shift, root=None):
 
     rcParams['figure.figsize'] = 4, 4
     plt.plot(temp_base, Cp_base, label='base')
@@ -294,9 +300,9 @@ def func(temp_base, Cp_base, temp_pulse, Cp_pulse, s_base, temp_min, temp_max, s
     plt.tight_layout()
     plt.show()    
 
-    temp_min = simpledialog.askfloat("Input Min. Temp", "Input min. temp", initialvalue=temp_min)
-    temp_max = simpledialog.askfloat("Input Max. Temp", "Input max. temp", initialvalue=temp_max)
-    shift = simpledialog.askfloat("Input Cp Shift", "Input Cp shift", initialvalue=shift)
+    temp_min = simpledialog.askfloat("Input Min. Temp", "Input min. temp", initialvalue=temp_min, parent=root)
+    temp_max = simpledialog.askfloat("Input Max. Temp", "Input max. temp", initialvalue=temp_max, parent=root)
+    shift = simpledialog.askfloat("Input Cp Shift", "Input Cp shift", initialvalue=shift, parent=root)
 
     idx_temp_base_min = np.abs(temp_base - temp_min).argmin()
     idx_temp_base_max = np.abs(temp_base - temp_max).argmin()
@@ -342,11 +348,11 @@ def func(temp_base, Cp_base, temp_pulse, Cp_pulse, s_base, temp_min, temp_max, s
 
     loop = simpledialog.askstring("Continue Loop", 
                                 "Continue (yes/no):", 
-                                initialvalue='yes')
+                                initialvalue='yes', parent=root)
 
     return shift, loop, temp_min, temp_max
 
-def calculate_entropy_Cp():
+def calculate_entropy_Cp(root=None):
     """Calculate entropy from formatted PPMS Cp data.
 
     Processing workflow
@@ -405,16 +411,18 @@ def calculate_entropy_Cp():
     # Select the input CSV file.
     filename = filedialog.askopenfilename(initialdir="/",
                                         title="Select Base File",
-                                        filetype=(("csv files", "*.csv"),("All Files", "*.*")))
+                                        filetype=(("csv files", "*.csv"),("All Files", "*.*")),
+                                        parent=root)
     filename_pulses = filedialog.askopenfilenames(initialdir="/",
                                         title="Select Pulse Files",
-                                        filetype=(("csv files", "*.csv"),("All Files", "*.*")))
+                                        filetype=(("csv files", "*.csv"),("All Files", "*.*")),
+                                        parent=root)
     
     filename_fields = filename.replace('_sorted.csv', '_fields.csv')
     filename_output = filename.replace('_sorted.csv', '_entropy.csv')
     multi_protocol = simpledialog.askstring("Multi Protocol", 
                                 "Contains multi protocol(yes/no):", 
-                                initialvalue='yes')
+                                initialvalue='yes', parent=root)
     skip = 1
     if multi_protocol == 'yes':
         skip = 2
@@ -497,7 +505,7 @@ def calculate_entropy_Cp():
             temp_pulse_max = temp_pulse.max()
             shift = 0
             while loop == 'yes':
-                shift, loop, temp_pulse_min, temp_pulse_max = func(temp, Cp, temp_pulse, Cp_pulse, entropy_with_base, temp_pulse_min, temp_pulse_max, shift)
+                shift, loop, temp_pulse_min, temp_pulse_max = func(temp, Cp, temp_pulse, Cp_pulse, entropy_with_base, temp_pulse_min, temp_pulse_max, shift, root=root)
                 print('shift, temp_min, temp_max = ', shift, temp_pulse_min, temp_pulse_max)
             
             idx_temp_pulse_min = np.abs(temp_pulse - temp_pulse_min).argmin()

@@ -253,13 +253,14 @@ def get_options(parent=None):
 
     return result[0], result[1], result[2]
 
-def calculate_areas():
+def calculate_areas(root=None):
     """Select multiple TIFF files and calculate their areas."""
     filenames = filedialog.askopenfilenames(initialdir="/",
                                             title="File Names",
-                                            filetype=(("tif files", "*.tif"),("All Files", "*.*")))
+                                            filetype=(("tif files", "*.tif"),("All Files", "*.*")),
+                                            parent=root)
 
-    use_gamma, plot, input_limit = get_options()
+    use_gamma, plot, input_limit = get_options(parent=root)
 
     areas = []
     num_peaks = []
@@ -291,5 +292,6 @@ def calculate_areas():
     filename_output = filenames[0].replace('.tif', '.csv')
     filename_output = simpledialog.askstring("Enter Output File", 
                                             "Enter output path/file name (and .ext):", 
-                                            initialvalue=filename_output)
+                                            initialvalue=filename_output,
+                                            parent=root)
     df.to_csv(filename_output, index=False)

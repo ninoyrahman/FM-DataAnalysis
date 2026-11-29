@@ -261,70 +261,70 @@ class PPMSDataProcessingGUI(tk.Tk):
     def run_convert(self):
         """Run the raw .dat to CSV conversion function."""
         self._run_function(
-            convert_dat_to_cvs,
+            lambda: convert_dat_to_cvs(root=self),
             "convert_dat_to_cvs()",
         )
 
     def run_format(self):
         """Run the PPMS CSV formatting function."""
         self._run_function(
-            ppms_data_formatting,
+            lambda: ppms_data_formatting(root=self),
             "ppms_data_formatting()",
         )
 
     def run_cooling_heating(self):
         """Run the cooling/heating separation function."""
         self._run_function(
-            cooling_heating_seperation,
+            lambda: cooling_heating_seperation(root=self),
             "cooling_heating_seperation()",
         )
 
     def run_convert_MH(self):
         """Run the raw .dat to CSV conversion function (M-H)."""
         self._run_function(
-            convert_dat_to_cvs_MH,
+            lambda: convert_dat_to_cvs_MH(root=self),
             "convert_dat_to_cvs_MH()",
         )
 
     def run_format_MH(self):
         """Run the PPMS CSV formatting function (M-H)."""
         self._run_function(
-            ppms_data_formatting_MH,
+            lambda: ppms_data_formatting_MH(root=self),
             "ppms_data_formatting_MH()",
         )
 
     def run_mag_dem(self):
         """Run the magnetization/demagnetization separation function."""
         self._run_function(
-            magnetization_demagnetization_seperation,
+            lambda: magnetization_demagnetization_seperation(root=self),
             "magnetization_demagnetization_seperation()",
         )
 
     def run_convert_Cp(self):
         """Run the raw .dat to CSV conversion function (Cp-s)."""
         self._run_function(
-            convert_dat_to_cvs_Cp,
+            lambda: convert_dat_to_cvs_Cp(root=self),
             "convert_dat_to_cvs_Cp()",
         )
 
     def run_format_Cp(self):
         """Run the PPMS CSV formatting function (Cp-s)."""
         self._run_function(
-            ppms_data_formatting_Cp,
+            lambda: ppms_data_formatting_Cp(root=self),
             "ppms_data_formatting_Cp()",
         )
 
     def run_calculate_entropy(self):
         """Run the calculate areas function."""
         self._run_function(
-            calculate_entropy_Cp,
+            lambda: calculate_entropy_Cp(root=self),
             "calculate_entropy_Cp()",
         )
 
     def run_calculate_areas(self):
             """Run the calculate areas function."""
             self._run_function(
-                calculate_areas,
+                lambda: calculate_areas(root=self),
                 "calculate_areas()",
             )
 
